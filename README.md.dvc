@@ -1,0 +1,6 @@
+outs:
+- md5: e5dda5bd3d40d4d9c5fd009e82ebda21
+  size: 7809
+  isexec: true
+  hash: md5
+  path: README.md
