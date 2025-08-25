@@ -20,19 +20,20 @@ jobs:
 
       - name: Verify DVC file origin policies
         run: |
-          echo "Checking DVC file policies..."
+          echo "Checking all .dvc files in repository for policy compliance..."
           
-          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD -- '**/*.dvc')
+          # Find all .dvc files in the repository.
+          DVC_FILES=$(find . -name "*.dvc")
 
-          if [ -z "$CHANGED_FILES" ]; then
-            echo "No .dvc files changed. Skipping check."
+          if [ -z "$DVC_FILES" ]; then
+            echo "No .dvc files found in repository. Skipping check."
             exit 0
           fi
 
-          echo "Found changed .dvc files to verify:"
-          echo "$CHANGED_FILES"
+          echo "Found .dvc files to verify:"
+          echo "$DVC_FILES"
           
-          for file in $CHANGED_FILES; do
+          for file in $DVC_FILES; do
             echo "---"
             echo "Verifying policy for: $file"
             if [ ! -f "$file" ]; then
@@ -61,4 +62,4 @@ jobs:
           done
 
           echo "---"
-          echo "All changed .dvc files passed policy checks."
+          echo "All .dvc files in repository passed policy checks."
