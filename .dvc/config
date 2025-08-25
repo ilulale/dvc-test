@@ -1,0 +1,10 @@
+[core]
+    remote = minio-local
+['remote "drivremote"']
+    url = gdrive://1Mntx2JpARpI1fQwTcCTswYzGoNVNgG-L
+    gdrive_acknowledge_abuse = true
+['remote "minio-local"']
+    url = s3://dvc-storage
+    endpointurl = http://localhost:9000
+    access_key_id = dvc-user
+    secret_access_key = dvc-password
