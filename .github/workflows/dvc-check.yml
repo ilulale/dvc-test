@@ -1,0 +1,59 @@
+name: DVC Hugging Face Source Check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify-dvc-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Fetch all history so we can diff against the previous commit
+          fetch-depth: 0
+
+      - name: Find new/modified .dvc files and verify source
+        run: |
+          echo "Checking for changed .dvc files..."
+          
+          # Get the list of changed .dvc files against the previous commit
+          # For pull requests, this compares against the merge base.
+          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD -- '**/*.dvc')
+
+          if [ -z "$CHANGED_FILES" ]; then
+            echo "No .dvc files changed. Skipping check."
+            exit 0
+          fi
+
+          echo "Found changed .dvc files:"
+          echo "$CHANGED_FILES"
+          
+          for file in $CHANGED_FILES; do
+            echo "---"
+            echo "Verifying: $file"
+            if [ ! -f "$file" ]; then
+                echo "File was deleted, skipping."
+                continue
+            fi
+
+            # Check if the .dvc file contains a huggingface.co URL in its metadata
+            # This is the most reliable way to confirm its origin.
+            if grep -q 'url:.*huggingface\.co' "$file"; then
+              echo "✅ Verified: Source is Hugging Face."
+            else
+              echo "❌ Error: Changed .dvc file '$file' does not have a Hugging Face URL as its source."
+              echo "This is a policy violation. All DVC tracked files must have a declared Hugging Face origin."
+              echo "File content:"
+              cat "$file"
+              exit 1
+            fi
+          done
+
+          echo "---"
+          echo "All changed .dvc files are verified."
