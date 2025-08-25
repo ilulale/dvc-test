@@ -67,7 +67,7 @@ jobs:
 
           echo "---"
           echo "All .dvc files in repository passed policy checks."
-          ' &> dvc_check_output.txt
+          ' > dvc_check_output.txt 2>&1
 
       - name: Post failure comment
         if: steps.dvc_check.outcome == 'failure'
