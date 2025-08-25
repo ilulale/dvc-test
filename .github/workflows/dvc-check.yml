@@ -19,7 +19,11 @@ jobs:
           fetch-depth: 0
 
       - name: Verify DVC file origin policies
+        id: dvc_check
+        continue-on-error: true
         run: |
+          # The entire script is now wrapped in bash -c '...' to redirect all output
+          bash -c '
           echo "Checking all .dvc files in repository for policy compliance..."
           
           # Find all .dvc files in the repository.
@@ -42,13 +46,13 @@ jobs:
             fi
 
             # Policy 1: Block files from Hugging Face
-            if grep -q 'huggingface\.co' "$file"; then
-              echo "❌ Policy Violation: File '$file' originates from Hugging Face, which is not allowed."
+            if grep -q "huggingface\\.co" "$file"; then
+              echo "❌ Policy Violation: File '\''$file'\'' originates from Hugging Face, which is not allowed."
               exit 1
-            # Policy 2: Require a 'source' metadata field for all other files
-            elif ! grep -q 'source:' "$file"; then
-              echo "❌ Policy Violation: The origin for '$file' is not specified."
-              echo "To fix this, add a 'meta' section with a 'source' key to the .dvc file."
+            # Policy 2: Require a '\''source'\'' metadata field for all other files
+            elif ! grep -q "source:" "$file"; then
+              echo "❌ Policy Violation: The origin for '\''$file'\'' is not specified."
+              echo "To fix this, add a '\''meta'\'' section with a '\''source'\'' key to the .dvc file."
               echo "Example:"
               echo "outs:"
               echo "- md5: <hash>"
@@ -57,9 +61,40 @@ jobs:
               echo "    source: <Description of where this file came from>"
               exit 1
             else
-              echo "✅ Policy Verified: Origin for '$file' is specified and not from Hugging Face."
+              echo "✅ Policy Verified: Origin for '\''$file'\'' is specified and not from Hugging Face."
             fi
           done
 
           echo "---"
           echo "All .dvc files in repository passed policy checks."
+          ' &> dvc_check_output.txt
+
+      - name: Post failure comment
+        if: steps.dvc_check.outcome == 'failure'
+        uses: actions/github-script@v6
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            const output = fs.readFileSync('dvc_check_output.txt', 'utf8');
+            const body = `
+              ❌ **DVC Policy Check Failed**
+
+              Please review the errors below and address them in a new commit.
+
+              ```
+              ${output}
+              ```
+            `;
+            
+            // Only comment on Pull Requests
+            if (context.issue.number) {
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: body
+              });
+            }
+            
+            core.setFailed('DVC policy check failed. See comment for details.');'');
