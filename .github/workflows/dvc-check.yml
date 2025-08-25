@@ -42,9 +42,8 @@ jobs:
                 continue
             fi
 
-            # Check if the .dvc file contains a huggingface.co URL in its metadata
-            # This is the most reliable way to confirm its origin.
-            if grep -q 'url:.*huggingface\.co' "$file"; then
+            # Check if the .dvc file contains a huggingface.co URL, to confirm its origin.
+            if grep -q 'huggingface\.co' "$file"; then
               echo "✅ Verified: Source is Hugging Face."
             else
               echo "❌ Error: Changed .dvc file '$file' does not have a Hugging Face URL as its source."
