@@ -77,16 +77,18 @@ jobs:
           script: |
             const fs = require('fs');
             const output = fs.readFileSync('dvc_check_output.txt', 'utf8');
-            const body = `
-              ❌ **DVC Policy Check Failed**
+            const body = '❌ **DVC Policy Check Failed**
 
-              Please review the errors below and address them in a new commit.
+' +
+                         'Please review the errors below and address them in a new commit.
 
-              ```
-              ${output}
-              ```
-            `;
-            
+' +
+                         '```
+' +
+                         output +
+                         '
+```';
+
             // Only comment on Pull Requests
             if (context.issue.number) {
               github.rest.issues.createComment({
