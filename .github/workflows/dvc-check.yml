@@ -18,12 +18,10 @@ jobs:
           # Fetch all history so we can diff against the previous commit
           fetch-depth: 0
 
-      - name: Find new/modified .dvc files and verify source
+      - name: Verify DVC file origin policies
         run: |
-          echo "Checking for changed .dvc files..."
+          echo "Checking DVC file policies..."
           
-          # Get the list of changed .dvc files against the previous commit
-          # For pull requests, this compares against the merge base.
           CHANGED_FILES=$(git diff --name-only HEAD^ HEAD -- '**/*.dvc')
 
           if [ -z "$CHANGED_FILES" ]; then
@@ -31,28 +29,36 @@ jobs:
             exit 0
           fi
 
-          echo "Found changed .dvc files:"
+          echo "Found changed .dvc files to verify:"
           echo "$CHANGED_FILES"
           
           for file in $CHANGED_FILES; do
             echo "---"
-            echo "Verifying: $file"
+            echo "Verifying policy for: $file"
             if [ ! -f "$file" ]; then
                 echo "File was deleted, skipping."
                 continue
             fi
 
-            # Check if the .dvc file contains a huggingface.co URL, to confirm its origin.
+            # Policy 1: Block files from Hugging Face
             if grep -q 'huggingface\.co' "$file"; then
-              echo "✅ Verified: Source is Hugging Face."
-            else
-              echo "❌ Error: Changed .dvc file '$file' does not have a Hugging Face URL as its source."
-              echo "This is a policy violation. All DVC tracked files must have a declared Hugging Face origin."
-              echo "File content:"
-              cat "$file"
+              echo "❌ Policy Violation: File '$file' originates from Hugging Face, which is not allowed."
               exit 1
+            # Policy 2: Require a 'source' metadata field for all other files
+            elif ! grep -q 'source:' "$file"; then
+              echo "❌ Policy Violation: The origin for '$file' is not specified."
+              echo "To fix this, add a 'meta' section with a 'source' key to the .dvc file."
+              echo "Example:"
+              echo "outs:"
+              echo "- md5: <hash>"
+              echo "  path: <path>"
+              echo "  meta:"
+              echo "    source: <Description of where this file came from>"
+              exit 1
+            else
+              echo "✅ Policy Verified: Origin for '$file' is specified and not from Hugging Face."
             fi
           done
 
           echo "---"
-          echo "All changed .dvc files are verified."
+          echo "All changed .dvc files passed policy checks."
