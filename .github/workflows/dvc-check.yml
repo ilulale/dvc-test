@@ -99,4 +99,4 @@ jobs:
               });
             }
             
-            core.setFailed('DVC policy check failed. See comment for details.');'');
+            core.setFailed('DVC policy check failed. See comment for details.'););
