@@ -31,16 +31,13 @@ jobs:
           echo "Found .dvc files: $dvc_files"
 
           for file in $dvc_files; do
-            # Check if the file has any dependencies with a 'repo' field
-            if yq -e 'select(.deps != null) | .deps[] | select(has("repo"))' "$file" > /dev/null; then
-              # If it does, check if any of those 'repo' fields are missing a 'url'
-              if yq -e 'select(.deps != null) | .deps[] | select(has("repo")) | .repo | select(has("url") | not)' "$file" | grep -q '.'; then
-                echo "ERROR: The file '$file' has a dependency with a 'repo' section that is missing the 'url:' field."
-                echo "Please update the file to include the repository URL."
-                exit 1
-              fi
+            # Check if the file has at least one dependency with a repo url.
+            if ! yq -e '(.deps[] | select(has("repo")) | .repo | has("url"))' "$file" | grep -q 'true'; then
+              echo "ERROR: The file '$file' is missing the 'repo.url' field in its dependencies."
+              echo "As per policy, all .dvc files must have at least one dependency with a repository URL for provenance tracking."
+              exit 1
             fi
           done
 
-          echo "All .dvc files with 'repo:' sections in dependencies also have a 'url:' field. Check passed."
+          echo "All .dvc files have a 'repo.url' field in their dependencies. Check passed."
           exit 0
