@@ -1,3 +1,10 @@
+md5: 414f666a781f892d3c68e844e8388de6
+frozen: true
+deps:
+- path: README.md
+  repo:
+    url: https://huggingface.co/datasets/stanfordnlp/imdb
+    rev_lock: e6281661ce1c48d982bc483cf8a173c1bbeb5d31
 outs:
 - md5: e5dda5bd3d40d4d9c5fd009e82ebda21
   size: 7809
