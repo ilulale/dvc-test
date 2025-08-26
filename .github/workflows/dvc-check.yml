@@ -1,0 +1,46 @@
+name: DVC Repo URL Check
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  dvc-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Install yq
+        run: sudo wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/bin/yq && sudo chmod +x /usr/bin/yq
+
+      - name: Check for repo URL in .dvc files
+        run: |
+          #!/bin/bash
+          set -e
+
+          # Find all .dvc files, excluding files in .dvc directory
+          dvc_files=$(find . -type f -name "*.dvc" -not -path "./.dvc/*")
+
+          if [ -z "$dvc_files" ]; then
+            echo "No .dvc files found. Skipping check."
+            exit 0
+          fi
+
+          echo "Found .dvc files: $dvc_files"
+
+          for file in $dvc_files; do
+            # Check if the file has any dependencies with a 'repo' field
+            if yq -e 'select(.deps != null) | .deps[] | select(has("repo"))' "$file" > /dev/null; then
+              # If it does, check if any of those 'repo' fields are missing a 'url'
+              if yq -e 'select(.deps != null) | .deps[] | select(has("repo")) | .repo | select(has("url") | not)' "$file" | grep -q '.'; then
+                echo "ERROR: The file '$file' has a dependency with a 'repo' section that is missing the 'url:' field."
+                echo "Please update the file to include the repository URL."
+                exit 1
+              fi
+            fi
+          done
+
+          echo "All .dvc files with 'repo:' sections in dependencies also have a 'url:' field. Check passed."
+          exit 0
